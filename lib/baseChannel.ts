@@ -1,4 +1,4 @@
-import { Duplex } from "stream";
+import { Duplex, Transform } from "stream";
 import { Filter, StringFilter } from "./filter";
 export interface ChannelConstructor {
     new (...args: any[]): BaseChannel;
@@ -7,7 +7,7 @@ export interface ChannelConstructor {
 export interface ChannelConstructorWithDuplex {
     new (duplex: Duplex, filter: Filter): BaseChannel;
 }
-export abstract class BaseChannel extends Duplex {
+export abstract class BaseChannel extends Transform {
     public readonly duplex: Duplex;
     // Named with a trailing underscore to avoid clashing with the
     // Stream.prototype.filter() helper present on modern Node runtimes.
@@ -19,19 +19,27 @@ export abstract class BaseChannel extends Duplex {
         this.filter_ = filter || new StringFilter();
         this.duplex = duplex;
         this.duplex.pipe(this);
+        this.duplex.on("error", (error) => this.destroy(error));
         this.duplex.on("close", () => {
+            this.destroy();
             this.onClose?.();
         });
     }
 
-    _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void) {
-        const frames = this.filter_.decodePackage(chunk);
-        for (const frame of frames) this.push(frame);
-        callback();
+    _transform(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void) {
+        try {
+            const frames = this.filter_.decodePackage(chunk);
+            for (const frame of frames) this.push(frame);
+            callback();
+        } catch (error) {
+            callback(error instanceof Error ? error : new Error(String(error)));
+        }
     }
 
-    _read(size: number) {
-        this.resume();
+    _destroy(error: Error | null, callback: (error?: Error | null) => void) {
+        this.duplex.unpipe(this);
+        this.duplex.destroy();
+        callback(error);
     }
 
     send(buffer: any): void {

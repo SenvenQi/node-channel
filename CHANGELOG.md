@@ -1,0 +1,7 @@
+# 1.2.0
+
+Fix empty-delimiter infinite loops, unbounded partial frames, decoder exception handling, transport teardown, duplicate session connections, and WebSocket binary corruption. Apply readable backpressure through Transform streams. Add frame-boundary, lifecycle, and real WebSocket regression tests.
+
+DelimiterFilter now defaults to a 1 MiB maximum frame length; pass a larger positive maxFrameBytes as its second constructor argument if your protocol requires it. Direct BaseChannel users should subscribe to `error`; session users can assign `onError`.
+
+Switch CI to npm with a committed lockfile and Node 22/24. Fix test imports and repeated builds reading generated declarations.

@@ -4,6 +4,7 @@ import { BaseChannel, ChannelConstructor } from "./baseChannel";
 
 export interface Session {
     onClose: Event<any>;
+    onError?: Event<Error>;
     id: string;
     channel: Duplex;
     send<T>(message: T): void;
@@ -24,6 +25,7 @@ export interface SessionClientConstructor {
 
 export abstract class SessionServer implements Session {
     channel: BaseChannel;
+    onError: Event<Error> = () => {};
     id: string;
     onMessage: Event<any> = (buffer: any) => {
         console.log(buffer);
@@ -35,6 +37,7 @@ export abstract class SessionServer implements Session {
         this.channel = channel;
         this.id = uuid4();
         this.channel.onClose = () => this.onClose(this.id);
+        this.channel.on("error", (error) => this.onError(error));
     }
 
     send<T>(message: T): void {
@@ -44,6 +47,9 @@ export abstract class SessionServer implements Session {
 
 export abstract class SessionClient implements Session {
     channel!: BaseChannel;
+    onError: Event<Error> = () => {};
+    private opening?: Promise<boolean>;
+    private opened = false;
     private readonly channelCtor: ChannelConstructor;
     private readonly args: any[];
     id: string;
@@ -71,7 +77,7 @@ export abstract class SessionClient implements Session {
      * one place instead of being copy-pasted per transport.
      */
     async connect(): Promise<boolean> {
-        const channel = this.channel as unknown as { connect?: () => Promise<boolean | Boolean> };
+        const channel = this.channel as unknown as { connect?: () => Promise<boolean> };
         try {
             if (typeof channel.connect === "function") return (await channel.connect()) !== false;
             return true;
@@ -81,16 +87,28 @@ export abstract class SessionClient implements Session {
     }
 
     async open(): Promise<boolean> {
-        if (await this.connect()) {
-            this.channel.on("data", (data: any) => this.onMessage(data));
-            return true;
-        }
-        return false;
+        if (this.opened) return true;
+        const ready = await this.connect();
+        this.opened = ready && !this.channel.destroyed;
+        if (!this.opened) this.channel.close();
+        return this.opened;
     }
 
     openChannel(): Promise<boolean> {
+        if (this.opening) return this.opening;
+        if (this.opened && !this.channel.destroyed) return Promise.resolve(true);
         this.channel = new this.channelCtor(...this.args);
-        this.channel.onClose = () => this.onClose(this.id);
-        return this.open();
+        const current = this.channel;
+        current.on("error", (error) => this.onError(error));
+        current.on("data", (data) => this.onMessage(data));
+        current.onClose = () => {
+            if (this.channel !== current) return;
+            this.opened = false;
+            this.onClose(this.id);
+        };
+        this.opening = this.open().finally(() => {
+            this.opening = undefined;
+        });
+        return this.opening;
     }
 }

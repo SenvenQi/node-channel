@@ -36,8 +36,14 @@ export class DelimiterFilter implements Filter {
     private buffer: Buffer = Buffer.alloc(0);
     private readonly delimiter: Buffer;
 
-    constructor(delimiter: string | Buffer = "\n") {
-        this.delimiter = Buffer.isBuffer(delimiter) ? delimiter : Buffer.from(delimiter);
+    constructor(
+        delimiter: string | Buffer = "\n",
+        private readonly maxFrameBytes = 1024 * 1024,
+    ) {
+        this.delimiter = Buffer.from(delimiter);
+        if (!this.delimiter.length) throw new Error("Delimiter must not be empty");
+        if (!Number.isSafeInteger(maxFrameBytes) || maxFrameBytes < 1)
+            throw new Error("maxFrameBytes must be a positive safe integer");
     }
 
     decodePackage(buffer: Buffer): string[] {
@@ -47,9 +53,26 @@ export class DelimiterFilter implements Filter {
         const frames: string[] = [];
         let index: number;
         while ((index = this.buffer.indexOf(this.delimiter)) !== -1) {
+            if (index > this.maxFrameBytes) this.overflow();
             frames.push(this.buffer.subarray(0, index).toString());
             this.buffer = this.buffer.subarray(index + this.delimiter.length);
         }
+        // A suffix may be the beginning of a delimiter split across chunks.
+        let pendingDelimiter = Math.min(this.delimiter.length - 1, this.buffer.length);
+        while (
+            pendingDelimiter > 0 &&
+            !this.buffer
+                .subarray(-pendingDelimiter)
+                .equals(this.delimiter.subarray(0, pendingDelimiter))
+        )
+            pendingDelimiter--;
+        if (this.buffer.length - pendingDelimiter > this.maxFrameBytes) this.overflow();
+        this.buffer = Buffer.from(this.buffer);
         return frames;
+    }
+
+    private overflow(): never {
+        this.buffer = Buffer.alloc(0);
+        throw new Error(`Frame exceeds ${this.maxFrameBytes} bytes`);
     }
 }

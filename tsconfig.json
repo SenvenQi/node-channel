@@ -11,9 +11,12 @@
     "rootDir": ".",
     "outDir": "dist",
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
+    "emitDecoratorMetadata": true
   },
+  "include": ["index.ts", "lib/**/*.ts"],
   "exclude": [
+    "dist",
+    "dist-test",
     "node_modules",
     "examples",
     "test"

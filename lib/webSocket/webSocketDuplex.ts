@@ -1,18 +1,17 @@
 import { Duplex } from "stream";
-import { WebSocket } from "ws";
+import { WebSocket, RawData } from "ws";
 
 export class WebSocketDuplex extends Duplex {
     private ws: WebSocket;
     constructor(ws: WebSocket) {
-        super({ readableObjectMode: true, writableObjectMode: true });
+        super();
         this.ws = ws;
-        const $this = this;
-        this.ws.on("message", (msg, isBinary) => {
-            $this.push(msg.toString());
+        this.ws.on("message", (msg: RawData) => {
+            const bytes = Array.isArray(msg) ? Buffer.concat(msg) : Buffer.from(msg as ArrayBuffer);
+            if (!this.push(bytes)) this.ws.pause();
         });
-        this.ws.on("close", () => {
-            this.emit("close");
-        });
+        this.ws.on("error", (error) => this.destroy(error));
+        this.ws.on("close", () => this.destroy());
     }
 
     _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void) {
@@ -22,22 +21,37 @@ export class WebSocketDuplex extends Duplex {
         }
         this.ws.send(chunk, (err?: Error) => callback(err ?? null));
     }
-    _read(size: number) {
-        this.resume();
+    _read() {
+        this.ws.resume();
     }
-    connect(): Promise<Boolean> {
+    _destroy(error: Error | null, callback: (error?: Error | null) => void) {
+        if (this.ws.readyState !== WebSocket.CLOSED) this.ws.terminate();
+        callback(error);
+    }
+    connect(): Promise<boolean> {
+        if (this.ws.readyState === WebSocket.OPEN) return Promise.resolve(true);
+        if (this.ws.readyState !== WebSocket.CONNECTING) return Promise.resolve(false);
         return new Promise((resolve, reject) => {
-            const openListener = () => {
+            const cleanup = () => {
+                this.ws.removeListener("open", openListener);
                 this.ws.removeListener("error", errorListener);
+                this.ws.removeListener("close", closeListener);
+            };
+            const openListener = () => {
+                cleanup();
                 resolve(true);
             };
-
             const errorListener = (error: Error) => {
-                this.ws.removeListener("open", openListener);
+                cleanup();
                 reject(error);
+            };
+            const closeListener = () => {
+                cleanup();
+                resolve(false);
             };
             this.ws.once("open", openListener);
             this.ws.once("error", errorListener);
+            this.ws.once("close", closeListener);
         });
     }
 }

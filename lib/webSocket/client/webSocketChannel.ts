@@ -8,7 +8,7 @@ export class WebSocketChannel extends BaseChannel {
     constructor(options: WebSocketOptions, filter: Filter) {
         super(new WebSocketDuplex(new WebSocket(options.address)), filter);
     }
-    async connect(): Promise<Boolean> {
+    async connect(): Promise<boolean> {
         const socket = this.duplex as WebSocketDuplex;
         return socket.connect();
     }
