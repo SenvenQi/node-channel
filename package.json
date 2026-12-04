@@ -1,6 +1,6 @@
 {
   "name": "@sevenqi/nodechannel",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "nodejs channel",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -1,3 +1,7 @@
+# 1.2.1
+
+Preserve queued decoded frames when the transport closes normally. A delayed consumer now receives the final frame instead of ERR_STREAM_PREMATURE_CLOSE. Add a delayed-consumption EOF regression test.
+
 # 1.2.0
 
 Fix empty-delimiter infinite loops, unbounded partial frames, decoder exception handling, transport teardown, duplicate session connections, and WebSocket binary corruption. Apply readable backpressure through Transform streams. Add frame-boundary, lifecycle, and real WebSocket regression tests.

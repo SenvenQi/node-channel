@@ -21,7 +21,8 @@ export abstract class BaseChannel extends Transform {
         this.duplex.pipe(this);
         this.duplex.on("error", (error) => this.destroy(error));
         this.duplex.on("close", () => {
-            this.destroy();
+            // Normal transport closure must let already-decoded data drain.
+            if (!this.destroyed && !this.writableEnded) this.end();
             this.onClose?.();
         });
     }
