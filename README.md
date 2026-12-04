@@ -200,3 +200,13 @@ yarn test         # run the test suite
 yarn lint         # eslint
 yarn format       # prettier --write
 ```
+
+## 1.2.0 stability changes
+
+- `DelimiterFilter(delimiter, maxFrameBytes)` defaults to a 1 MiB frame limit and rejects empty delimiters. Oversized complete or partial frames throw and reset buffered data. Allocate one filter per connection.
+- `BaseChannel` uses Transform backpressure and routes decoder/transport failures through the stream `error` event. Direct channel users must attach an `error` listener. Session clients/servers provide an optional assignable `onError` callback.
+- Concurrent/repeated `openChannel()` calls share the active connection rather than leaking transports or duplicating message listeners.
+- WebSocket streams preserve arbitrary binary bytes, pause slow reads, and close the actual socket when destroyed.
+- npm lockfile and Node 22/24 CI make builds reproducible; generated declarations are excluded from subsequent builds.
+
+Validation: `npm ci`, `npm test`, `npm run lint`, `npm run format:check`, `npm run build`, `npm pack --dry-run`. Hardware adapters require real-device validation separately.

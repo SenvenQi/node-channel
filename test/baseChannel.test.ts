@@ -50,3 +50,40 @@ test("BaseChannel.close tears down the underlying transport", () => {
     channel.close();
     assert.equal(underlying.destroyed, true);
 });
+
+test("decoder errors close the transport and reach stream error listeners", async () => {
+    const underlying = new PassThrough();
+    const channel = new TestChannel(underlying, {
+        decodePackage() {
+            throw new Error("invalid frame");
+        },
+    });
+    const error = new Promise<Error>((resolve) => channel.once("error", resolve));
+    underlying.write(Buffer.from("bad"));
+    assert.match((await error).message, /invalid frame/);
+    assert.equal(underlying.destroyed, true);
+});
+
+test("transport errors propagate and close the channel", async () => {
+    const underlying = new PassThrough();
+    const channel = new TestChannel(underlying);
+    const error = new Promise<Error>((resolve) => channel.once("error", resolve));
+    underlying.destroy(new Error("transport lost"));
+    assert.match((await error).message, /transport lost/);
+    assert.equal(channel.destroyed, true);
+});
+
+test("slow consumers apply backpressure", async () => {
+    const underlying = new PassThrough({ highWaterMark: 16 });
+    const channel = new TestChannel(underlying);
+    let paused = false;
+    for (let index = 0; index < 10000; index++) {
+        if (!underlying.write(Buffer.alloc(1024, 97))) {
+            paused = true;
+            break;
+        }
+    }
+    assert.equal(paused, true);
+    assert.ok(channel.readableLength <= 16);
+    channel.close();
+});
