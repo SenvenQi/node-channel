@@ -210,3 +210,5 @@ yarn format       # prettier --write
 - npm lockfile and Node 22/24 CI make builds reproducible; generated declarations are excluded from subsequent builds.
 
 Validation: `npm ci`, `npm test`, `npm run lint`, `npm run format:check`, `npm run build`, `npm pack --dry-run`. Hardware adapters require real-device validation separately.
+
+A matching `v<package version>` tag runs CI and publishes the tested `.tgz` archive to GitHub Releases. Publishing to the npm registry remains a separate authenticated `npm publish` step; a GitHub release does not imply npm publication.
