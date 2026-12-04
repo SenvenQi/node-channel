@@ -87,3 +87,13 @@ test("slow consumers apply backpressure", async () => {
     assert.ok(channel.readableLength <= 16);
     channel.close();
 });
+
+test("normal transport close preserves queued frames for a delayed consumer", async () => {
+    const underlying = new PassThrough();
+    const channel = new TestChannel(underlying);
+    underlying.end(Buffer.from("last frame"));
+    await new Promise((resolve) => setImmediate(resolve));
+    const received: string[] = [];
+    for await (const frame of channel) received.push(frame.toString());
+    assert.deepEqual(received, ["last frame"]);
+});
