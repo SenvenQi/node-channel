@@ -11,7 +11,7 @@ export class WebSocketDuplex extends Duplex {
             if (!this.push(bytes)) this.ws.pause();
         });
         this.ws.on("error", (error) => this.destroy(error));
-        this.ws.on("close", () => this.destroy());
+        this.ws.on("close", () => this.push(null));
     }
 
     _write(chunk: any, encoding: BufferEncoding, callback: (error?: Error | null) => void) {
