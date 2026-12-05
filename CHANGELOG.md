@@ -1,3 +1,7 @@
+# Unreleased
+
+Disconnecting a session before `connect()` is safe, including during `destroyAll()`. Cancelling an in-progress TCP connection resolves waiting `connect()` calls with `false`.
+
 # 1.2.2
 
 Client channels now instantiate the filter class supplied through SessionManager when each channel opens. Custom filters keep independent framing state across connections. See the README for a working filter and local loopback example.

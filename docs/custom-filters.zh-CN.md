@@ -59,6 +59,8 @@ async function readDevice() {
 }
 ```
 
+本分支在 1.2.2 之后修复了连接取消。使用本分支构建时，`manager.disconnect(id)` 也可以取消尚未完成的 TCP 连接，此时正在等待的 `connect(id)` 返回 `false`。应用退出时调用 `manager.destroyAll()`，已添加但尚未连接的会话也会被移除。
+
 在自己的 TCP 服务端，`SocketServer` 则接收一个无参数构造器。服务会为每个新连接执行一次 `new UInt16BEFilter()`。需要自定义参数时，可以用一个无参数子类在构造器中传入选定配置。
 
 ```ts

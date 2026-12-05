@@ -52,3 +52,72 @@ test(
         }
     },
 );
+
+test(
+    "disconnect is idempotent before connect and destroyAll releases the remaining active session",
+    { timeout: 5000 },
+    async () => {
+        const manager = new SessionManager();
+        const server = createServer();
+        const peers = new Set<Socket>();
+        server.on("connection", (peer) => peers.add(peer));
+        try {
+            server.listen(0, "127.0.0.1");
+            await once(server, "listening");
+            const add = () =>
+                manager.add({
+                    channelType: ChannelType.Tcp,
+                    channelOptions: {
+                        options: {
+                            host: "127.0.0.1",
+                            port: (server.address() as AddressInfo).port,
+                        },
+                        filter: DelimiterFilter,
+                    },
+                });
+            const unused = add();
+            manager.disconnect(unused);
+            manager.disconnect(unused);
+            assert.equal(manager.sessions.size, 0);
+            add();
+            const accepted = once(server, "connection");
+            const active = add();
+            assert.equal(await manager.connect(active), true);
+            const [peer] = await accepted;
+            const closed = once(peer, "close");
+            manager.destroyAll();
+            assert.equal(manager.sessions.size, 0);
+            await closed;
+        } finally {
+            for (const peer of peers) peer.destroy();
+            await new Promise<void>((resolve) => server.close(() => resolve()));
+        }
+    },
+);
+
+test(
+    "disconnect during a TCP handshake settles all concurrent connect callers",
+    { timeout: 5000 },
+    async () => {
+        const server = createServer((peer) => peer.destroy());
+        const manager = new SessionManager();
+        try {
+            server.listen(0, "127.0.0.1");
+            await once(server, "listening");
+            const id = manager.add({
+                channelType: ChannelType.Tcp,
+                channelOptions: {
+                    options: { host: "127.0.0.1", port: (server.address() as AddressInfo).port },
+                    filter: DelimiterFilter,
+                },
+            });
+            const pending = Promise.all([manager.connect(id), manager.connect(id)]);
+            manager.disconnect(id);
+            assert.deepEqual(await pending, [false, false]);
+            assert.equal(manager.sessions.size, 0);
+        } finally {
+            manager.destroyAll();
+            await new Promise<void>((resolve) => server.close(() => resolve()));
+        }
+    },
+);
