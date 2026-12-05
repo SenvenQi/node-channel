@@ -1,10 +1,4 @@
-import {
-    Session,
-    SessionClient,
-    SessionClientConstructor,
-    SessionConstructor,
-    SessionServer,
-} from "./session";
+import { Session, SessionClient, SessionClientConstructor } from "./session";
 import { ChannelConstructor } from "./baseChannel";
 import { Event } from "./session";
 import { ClientArgs, Config } from "./config";
@@ -58,8 +52,9 @@ export class SessionManager implements ISessionManager {
     disconnect(id: string): void {
         const session = this.sessions.get(id);
         if (!session) return;
-        const channel = session.channel as unknown as { close?: () => void };
-        channel.close?.();
+        const channel = session.channel as
+            (Session["channel"] & { close?: () => void }) | undefined;
+        channel?.close?.();
         this.sessions.delete(id);
     }
 

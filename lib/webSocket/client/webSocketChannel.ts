@@ -1,11 +1,11 @@
 import { BaseChannel } from "../../baseChannel";
-import { Filter } from "../../filter";
+import { ChannelFilter } from "../../filter";
 import { WebSocket } from "ws";
 import { WebSocketDuplex } from "../webSocketDuplex";
 import { WebSocketOptions } from "../../options";
 
 export class WebSocketChannel extends BaseChannel {
-    constructor(options: WebSocketOptions, filter: Filter) {
+    constructor(options: WebSocketOptions, filter: ChannelFilter) {
         super(new WebSocketDuplex(new WebSocket(options.address)), filter);
     }
     async connect(): Promise<boolean> {

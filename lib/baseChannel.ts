@@ -1,5 +1,5 @@
 import { Duplex, Transform } from "stream";
-import { Filter, StringFilter } from "./filter";
+import { ChannelFilter, Filter, StringFilter } from "./filter";
 export interface ChannelConstructor {
     new (...args: any[]): BaseChannel;
 }
@@ -14,9 +14,9 @@ export abstract class BaseChannel extends Transform {
     private readonly filter_: Filter;
     public onClose?: () => void;
 
-    protected constructor(duplex: Duplex, filter: Filter) {
+    protected constructor(duplex: Duplex, filter: ChannelFilter) {
         super({ readableObjectMode: true });
-        this.filter_ = filter || new StringFilter();
+        this.filter_ = typeof filter === "function" ? new filter() : filter || new StringFilter();
         this.duplex = duplex;
         this.duplex.pipe(this);
         this.duplex.on("error", (error) => this.destroy(error));
