@@ -1,6 +1,6 @@
 {
   "name": "@sevenqi/nodechannel",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "nodejs channel",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -44,6 +44,8 @@
   },
   "files": [
     "dist/**",
+    "docs/custom-filters.zh-CN.md",
+    "examples/custom-filter/*.ts",
     "README.md",
     "package.json"
   ],

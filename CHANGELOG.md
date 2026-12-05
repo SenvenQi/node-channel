@@ -1,3 +1,7 @@
+# 1.2.2
+
+Client channels now instantiate the filter class supplied through SessionManager when each channel opens. Custom filters keep independent framing state across connections. See the README for a working filter and local loopback example.
+
 # 1.2.1
 
 Preserve queued decoded frames when the transport closes normally. A delayed consumer now receives the final frame instead of ERR_STREAM_PREMATURE_CLOSE. Add a delayed-consumption EOF regression test.

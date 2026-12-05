@@ -1,13 +1,13 @@
 import { Socket } from "net";
 import { BaseChannel } from "../../baseChannel";
-import { Filter } from "../../filter";
+import { ChannelFilter } from "../../filter";
 import { TcpOptions } from "../../options";
 
 export class TcpChannel extends BaseChannel {
     private readonly port: number;
     private readonly host: string;
 
-    constructor(options: TcpOptions & { ipEndpoint?: string }, filter: Filter) {
+    constructor(options: TcpOptions & { ipEndpoint?: string }, filter: ChannelFilter) {
         super(new Socket(), filter);
         this.port = options.port;
         // `host` is the canonical name; `ipEndpoint` kept for back-compat.
