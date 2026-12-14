@@ -1,9 +1,9 @@
 import { BaseChannel } from "../../baseChannel";
-import { Filter, StringFilter } from "../../filter";
+import { ChannelFilter } from "../../filter";
 import { SerialPort, SerialPortOpenOptions } from "serialport";
 
 export class SerialChannel extends BaseChannel {
-    constructor(serialPortOpenOptions: SerialPortOpenOptions<any>, filter: Filter) {
+    constructor(serialPortOpenOptions: SerialPortOpenOptions<any>, filter: ChannelFilter) {
         super(new SerialPort(serialPortOpenOptions), filter);
     }
     async connect(): Promise<boolean> {

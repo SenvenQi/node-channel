@@ -1,9 +1,9 @@
 import { BaseChannel } from "../../baseChannel";
-import { Filter, StringFilter } from "../../filter";
+import { ChannelFilter } from "../../filter";
 import { HidStream } from "../HidStream";
 
 export class HidChannel extends BaseChannel {
-    constructor(path: string, filter: Filter) {
+    constructor(path: string, filter: ChannelFilter) {
         super(new HidStream(path), filter);
     }
     async connect(): Promise<boolean> {

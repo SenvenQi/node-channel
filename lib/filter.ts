@@ -11,6 +11,8 @@ export interface Filter {
     decodePackage(buffer: Buffer): any[];
 }
 
+export type ChannelFilter = Filter | (new () => Filter);
+
 /**
  * Stream-mode filter. Emits decoded UTF-8 text as soon as it arrives.
  * Uses StringDecoder so multi-byte characters split across chunk

@@ -26,8 +26,10 @@ regardless of the underlying protocol.
 
 ## Install
 
+Install the v1.2.2 package attached to the GitHub release (Node.js 22 or 24):
+
 ```shell
-npm install @sevenqi/nodechannel
+npm install https://github.com/SenvenQi/node-channel/releases/download/v1.2.2/sevenqi-nodechannel-1.2.2.tgz
 ```
 
 ---
@@ -121,6 +123,8 @@ sessionManager.destroyAll();          // close and remove every session
 
 ## Framing / filters
 
+[中文指南：编写、导入并运行自定义协议过滤器](docs/custom-filters.zh-CN.md)
+
 Raw TCP and serial streams have no message boundaries, so consecutive writes
 may be merged ("sticky packets") or split ("partial packets"). A `Filter`
 turns the byte stream into application frames. `decodePackage` returns an array
@@ -140,23 +144,19 @@ sessionManager.add({
     channelOptions: {
         options: { port: 8889, host: "127.0.0.1" },
         // each "\n"-terminated record is delivered as one message
-        filter: () => new DelimiterFilter("\n"),
+        filter: DelimiterFilter,
     },
 });
 ```
 
-You can implement a custom protocol by implementing the `Filter` interface:
+Pass a zero-argument filter **class** to `SessionManager.add()` and `SocketServer`.
+For a configured delimiter, define a class such as `class CrLf extends DelimiterFilter { constructor() { super("\r\n", 4096); } }` and pass `filter: CrLf`.
+Direct channels such as `ClientTcpChannel` take a filter **instance** as their second argument.
 
-```typescript
-import { Filter } from "@sevenqi/nodechannel";
-
-class MyFilter implements Filter {
-    decodePackage(buffer: Buffer): any[] {
-        // return zero or more complete frames; buffer any remainder
-        return [buffer];
-    }
-}
-```
+The [UInt16BEFilter example](examples/custom-filter/uint16-be.ts) implements `Filter`
+and decodes a stream of two-byte big-endian integers. It retains one byte when the
+chunk ends mid-frame. Its [runnable demo](examples/custom-filter/demo.ts) sends two
+chunks and checks both output frames; the [guide](docs/custom-filters.zh-CN.md) includes the commands.
 
 ---
 
@@ -194,11 +194,11 @@ server.listen();
 ## Development
 
 ```shell
-yarn install
-yarn build        # type-check + emit to dist/
-yarn test         # run the test suite
-yarn lint         # eslint
-yarn format       # prettier --write
+npm ci
+npm run build        # type-check + emit to dist/
+npm test         # run the test suite
+npm run lint         # eslint
+npm run format       # prettier --write
 ```
 
 ## 1.2.0 stability changes
